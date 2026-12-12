@@ -1,322 +1,941 @@
-* {
-  box-sizing: border-box;
+const canvas = document.getElementById("drawingCanvas");
+const ctx = canvas.getContext("2d");
+const container = document.getElementById("canvasContainer");
+
+const clearButton = document.getElementById("clearButton");
+const finishButton = document.getElementById("finishButton");
+const timeMode = document.getElementById("timeMode");
+const parametricMode = document.getElementById("parametricMode");
+const coordinateMode = document.getElementById("coordinateMode");
+const strokeSelect = document.getElementById("strokeSelect");
+const timeSlider = document.getElementById("timeSlider");
+const timeValue = document.getElementById("timeValue");
+const timeHelp = document.getElementById("timeHelp");
+const drawingStatus = document.getElementById("drawingStatus");
+const strokeInfo = document.getElementById("strokeInfo");
+const separateGraphs = document.getElementById("separateGraphs");
+const combinedGraph = document.getElementById("combinedGraph");
+
+// 画ごとに独立した点列を保持する。
+let strokes = [];
+let currentStroke = null;
+let isDrawing = false;
+let selectedStrokeIndex = 0;
+let selectedPoint = null;
+let canvasWidth = 0;
+let canvasHeight = 0;
+
+const strokeColors = [
+  "#16a085", "#e05a47", "#2689d8", "#9b59b6", "#e39b25",
+  "#d94f9d", "#6574cd", "#5b9b45", "#cf6b32", "#347f91"
+];
+
+const selectedColor = "#f04438";
+
+let xChart;
+let yChart;
+let combinedChart;
+
+function colorForStroke(index) {
+  return strokeColors[index % strokeColors.length];
 }
 
-html,
-body {
-  width: 100%;
-  min-height: 100%;
-  margin: 0;
+// =====================================
+// キャンバスの初期化
+// =====================================
+
+function resizeCanvas() {
+  const rect = container.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+
+  canvasWidth = rect.width;
+  canvasHeight = rect.height;
+
+  canvas.width = Math.round(canvasWidth * dpr);
+  canvas.height = Math.round(canvasHeight * dpr);
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  redraw();
 }
 
-body {
-  min-height: 100vh;
-  background: #f3f5f8;
-  color: #252a34;
-  font-family: "Segoe UI", "Meiryo", sans-serif;
-  overflow-x: hidden;
+function toScreen(x, y) {
+  return {
+    x: canvasWidth / 2 + x,
+    y: canvasHeight / 2 - y
+  };
 }
 
-header {
-  width: 100%;
-  padding: 18px 30px;
-  background: #202938;
-  color: #fff;
-}
+// =====================================
+// 座標軸
+// =====================================
 
-header h1 {
-  margin: 0;
-  font-size: 25px;
-}
+function drawAxes() {
+  ctx.save();
 
-header p {
-  margin: 5px 0 0;
-  color: #b8c2d1;
-  font-size: 13px;
-}
+  ctx.strokeStyle = "#e9edf2";
+  ctx.lineWidth = 1;
 
-main {
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-  gap: 20px;
-  width: 100%;
-  padding: 20px;
-  align-items: start;
-}
+  const gridSize = 25;
 
-.drawing-section,
-.graph-section {
-  min-width: 0;
-  padding: 18px;
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 2px 10px #0000000d;
-}
-
-.section-title {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 15px;
-}
-
-h2 {
-  margin: 0;
-  font-size: 18px;
-}
-
-#drawingStatus {
-  color: #168b70;
-  font-size: 12px;
-}
-
-#canvasContainer {
-  position: relative;
-  width: 100%;
-  height: 600px;
-  max-height: 600px;
-  overflow: hidden;
-  border: 1px solid #d9dee7;
-  border-radius: 8px;
-  background: #fff;
-}
-
-#drawingCanvas {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  cursor: crosshair;
-  touch-action: none;
-}
-
-.stroke-info {
-  margin-top: 10px;
-  color: #596579;
-  font-size: 13px;
-}
-
-.controls {
-  display: flex;
-  gap: 10px;
-  margin-top: 13px;
-}
-
-button {
-  min-height: 40px;
-  padding: 10px 18px;
-  border: 0;
-  border-radius: 6px;
-  background: #29384e;
-  color: #fff;
-  cursor: pointer;
-  font-size: 14px;
-}
-
-button:hover {
-  background: #405777;
-}
-
-button:disabled {
-  opacity: .45;
-  cursor: not-allowed;
-}
-
-button.secondary-button {
-  background: #687386;
-}
-
-button.secondary-button:hover {
-  background: #4e596b;
-}
-
-.graph-card {
-  min-width: 0;
-  margin-bottom: 15px;
-  padding: 12px;
-  border: 1px solid #e5e9ef;
-  border-radius: 8px;
-}
-
-.graph-card h3 {
-  margin: 0 0 10px;
-  font-size: 16px;
-}
-
-.graph-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 12px;
-}
-
-.graph-panel {
-  min-width: 0;
-}
-
-.graph-panel h3 {
-  margin-bottom: 8px;
-}
-
-.chart-container {
-  position: relative;
-  width: 100%;
-  height: 230px;
-  min-width: 0;
-}
-
-.combined-chart {
-  height: 300px;
-}
-
-.settings {
-  padding: 15px;
-  background: #f5f7fa;
-  border-radius: 8px;
-}
-
-.settings-top {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-bottom: 15px;
-}
-
-.setting-field {
-  min-width: 0;
-}
-
-.settings label {
-  display: block;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-select {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  padding: 9px;
-  margin-top: 7px;
-  border: 1px solid #ccd3dd;
-  border-radius: 6px;
-  background: #fff;
-  color: #252a34;
-}
-
-.time-control {
-  display: grid;
-  gap: 12px;
-}
-
-.time-control input {
-  display: block;
-  width: 100%;
-  margin: 0;
-}
-
-.time-control #timeSlider {
-  margin-top: -3px;
-}
-
-.help-text {
-  margin: 8px 0 0;
-  color: #687386;
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-[hidden] {
-  display: none !important;
-}
-
-@media (max-width: 1100px) {
-  main {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 15px;
+  for (
+    let x = (canvasWidth / 2) % gridSize;
+    x < canvasWidth;
+    x += gridSize
+  ) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, canvasHeight);
+    ctx.stroke();
   }
 
-  #canvasContainer {
-    height: min(65vw, 600px);
-    min-height: 320px;
+  for (
+    let y = (canvasHeight / 2) % gridSize;
+    y < canvasHeight;
+    y += gridSize
+  ) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(canvasWidth, y);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = "#667085";
+  ctx.lineWidth = 1.5;
+
+  // x軸
+  ctx.beginPath();
+  ctx.moveTo(0, canvasHeight / 2);
+  ctx.lineTo(canvasWidth, canvasHeight / 2);
+  ctx.stroke();
+
+  // y軸
+  ctx.beginPath();
+  ctx.moveTo(canvasWidth / 2, 0);
+  ctx.lineTo(canvasWidth / 2, canvasHeight);
+  ctx.stroke();
+
+  // 原点と軸ラベル
+  ctx.fillStyle = "#667085";
+  ctx.font = "12px sans-serif";
+
+  ctx.fillText("O", canvasWidth / 2 + 5, canvasHeight / 2 + 15);
+  ctx.fillText("x", canvasWidth - 15, canvasHeight / 2 - 8);
+  ctx.fillText("y", canvasWidth / 2 + 8, 15);
+
+  ctx.restore();
+}
+
+// =====================================
+// 描画領域の再描画
+// =====================================
+
+function redraw() {
+  ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+
+  drawAxes();
+
+  strokes.forEach((stroke, index) => {
+    const pts = stroke.points;
+
+    if (!pts.length) return;
+
+    const color = colorForStroke(index);
+
+    // 軌跡
+    if (pts.length > 1) {
+      ctx.beginPath();
+
+      const first = toScreen(pts[0].x, pts[0].y);
+      ctx.moveTo(first.x, first.y);
+
+      for (let i = 1; i < pts.length; i++) {
+        const p = toScreen(pts[i].x, pts[i].y);
+        ctx.lineTo(p.x, p.y);
+      }
+
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.stroke();
+    }
+
+    // 始点
+    const start = toScreen(pts[0].x, pts[0].y);
+
+    ctx.beginPath();
+    ctx.arc(start.x, start.y, 4, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+
+    ctx.font = "12px sans-serif";
+    ctx.fillText(`${index + 1}`, start.x + 7, start.y - 7);
+  });
+
+  // 選択中の点
+  if (selectedPoint) {
+    const p = toScreen(selectedPoint.x, selectedPoint.y);
+
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+    ctx.fillStyle = selectedColor;
+    ctx.fill();
+
+    ctx.strokeStyle = "white";
+    ctx.lineWidth = 2;
+    ctx.stroke();
   }
 }
 
-@media (max-width: 600px) {
-  header {
-    padding: 14px;
+// =====================================
+// マウス・タッチ座標の取得
+// =====================================
+
+function getPosition(event) {
+  const rect = canvas.getBoundingClientRect();
+
+  return {
+    x: event.clientX - rect.left - canvasWidth / 2,
+    y: canvasHeight / 2 - (event.clientY - rect.top)
+  };
+}
+
+// =====================================
+// 時間・距離の計算
+// =====================================
+
+function localT(point) {
+  return timeMode.value === "real"
+    ? point.realTime
+    : point.distance;
+}
+
+function strokeDuration(stroke) {
+  if (!stroke || !stroke.points.length) return 0;
+
+  return localT(stroke.points[stroke.points.length - 1]);
+}
+
+// 連続モードでは、それ以前の画の長さを加算する。
+function strokeOffset(index) {
+  if (parametricMode.value !== "continuous") return 0;
+
+  let offset = 0;
+
+  for (let i = 0; i < index; i++) {
+    offset += strokeDuration(strokes[i]);
   }
 
-  header h1 {
-    font-size: 21px;
+  return offset;
+}
+
+function graphT(point, strokeIndex) {
+  return localT(point) + strokeOffset(strokeIndex);
+}
+
+// =====================================
+// 点の追加
+// =====================================
+
+function addPoint(position) {
+  const now = performance.now();
+
+  const previous =
+    currentStroke.points[currentStroke.points.length - 1];
+
+  const distance = previous
+    ? previous.distance +
+      Math.hypot(
+        position.x - previous.x,
+        position.y - previous.y
+      )
+    : 0;
+
+  currentStroke.points.push({
+    x: position.x,
+    y: position.y,
+    realTime: (now - currentStroke.startTime) / 1000,
+    distance: distance
+  });
+}
+
+// =====================================
+// 描画開始
+// =====================================
+
+function beginStroke(event) {
+  if (isDrawing) return;
+
+  event.preventDefault();
+
+  isDrawing = true;
+
+  currentStroke = {
+    points: [],
+    startTime: performance.now()
+  };
+
+  strokes.push(currentStroke);
+
+  selectedStrokeIndex = strokes.length - 1;
+  selectedPoint = null;
+
+  canvas.setPointerCapture(event.pointerId);
+
+  addPoint(getPosition(event));
+
+  drawingStatus.textContent =
+    `${strokes.length}画目を描画中`;
+
+  refreshStrokeSelector();
+  updateGraphs(true);
+  redraw();
+}
+
+// =====================================
+// 描画中
+// =====================================
+
+function continueStroke(event) {
+  if (!isDrawing || !currentStroke) return;
+
+  event.preventDefault();
+
+  addPoint(getPosition(event));
+
+  selectedStrokeIndex = strokes.length - 1;
+
+  updateGraphs(true);
+  redraw();
+}
+
+// =====================================
+// 描画終了
+// =====================================
+
+function finishDrawing() {
+  if (!isDrawing) return;
+
+  isDrawing = false;
+  currentStroke = null;
+
+  drawingStatus.textContent =
+    `${strokes.length}画を描画済み`;
+
+  finishButton.textContent = "この画を終了";
+
+  refreshStrokeSelector();
+  updateGraphs(false);
+}
+
+canvas.addEventListener("pointerdown", beginStroke);
+canvas.addEventListener("pointermove", continueStroke);
+canvas.addEventListener("pointerup", finishDrawing);
+canvas.addEventListener("pointercancel", finishDrawing);
+
+finishButton.addEventListener("click", finishDrawing);
+
+// =====================================
+// 画の選択メニュー
+// =====================================
+
+function refreshStrokeSelector() {
+  const previous = selectedStrokeIndex;
+
+  strokeSelect.innerHTML = "";
+
+  strokes.forEach((stroke, index) => {
+    const option = document.createElement("option");
+
+    option.value = String(index);
+    option.textContent = `${index + 1}画目`;
+
+    strokeSelect.appendChild(option);
+  });
+
+  if (!strokes.length) {
+    const option = document.createElement("option");
+
+    option.value = "0";
+    option.textContent = "まだ画がありません";
+
+    strokeSelect.appendChild(option);
   }
 
-  header p {
-    font-size: 12px;
+  selectedStrokeIndex = Math.min(
+    previous,
+    Math.max(0, strokes.length - 1)
+  );
+
+  strokeSelect.value = String(selectedStrokeIndex);
+
+  strokeSelect.disabled =
+    strokes.length === 0 ||
+    parametricMode.value === "continuous";
+
+  strokeInfo.textContent =
+    `描画した画：${strokes.length}画`;
+}
+
+// =====================================
+// グラフの初期化
+// =====================================
+
+function makeChart(canvasId, yLabel) {
+  return new Chart(
+    document.getElementById(canvasId),
+    {
+      type: "scatter",
+
+      data: {
+        datasets: []
+      },
+
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        parsing: false,
+
+        plugins: {
+          legend: {
+            display: true,
+            position: "bottom",
+            labels: {
+              boxWidth: 18,
+              usePointStyle: true
+            }
+          }
+        },
+
+        scales: {
+          x: {
+            type: "linear",
+            title: {
+              display: true,
+              text: "t"
+            },
+            min: 0
+          },
+
+          y: {
+            title: {
+              display: true,
+              text: yLabel
+            }
+          }
+        }
+      }
+    }
+  );
+}
+
+function makeCombinedChart() {
+  return new Chart(
+    document.getElementById("combinedChart"),
+    {
+      type: "scatter",
+
+      data: {
+        datasets: []
+      },
+
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        parsing: false,
+
+        plugins: {
+          legend: {
+            display: true,
+            position: "bottom",
+            labels: {
+              boxWidth: 18,
+              usePointStyle: true
+            }
+          }
+        },
+
+        scales: {
+          x: {
+            type: "linear",
+            title: {
+              display: true,
+              text: "t"
+            },
+            min: 0
+          },
+
+          y: {
+            title: {
+              display: true,
+              text: "座標"
+            }
+          }
+        }
+      }
+    }
+  );
+}
+
+xChart = makeChart("xChart", "x(t)");
+yChart = makeChart("yChart", "y(t)");
+combinedChart = makeCombinedChart();
+
+// =====================================
+// グラフのデータセット
+// =====================================
+
+function lineDataset(label, data, color, dashed = false) {
+  return {
+    label: label,
+    data: data,
+    showLine: true,
+    borderColor: color,
+    backgroundColor: color,
+    borderWidth: 2,
+    borderDash: dashed ? [6, 4] : [],
+    pointRadius: 0,
+    pointHoverRadius: 3,
+    tension: 0
+  };
+}
+
+function markerDataset(data) {
+  return {
+    label: "選択中の点",
+    data: data ? [data] : [],
+    showLine: false,
+    backgroundColor: selectedColor,
+    borderColor: "#fff",
+    borderWidth: 1.5,
+    pointRadius: 6,
+    pointHoverRadius: 7
+  };
+}
+
+// =====================================
+// 時刻に対応する座標の補間
+// =====================================
+
+function interpolateStroke(stroke, t) {
+  const pts = stroke.points;
+
+  if (!pts.length) return null;
+
+  if (pts.length === 1 || t <= localT(pts[0])) {
+    return pts[0];
   }
 
-  main {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-    padding: 10px;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1];
+    const b = pts[i];
+
+    const ta = localT(a);
+    const tb = localT(b);
+
+    if (t <= tb) {
+      const ratio =
+        tb === ta ? 1 : (t - ta) / (tb - ta);
+
+      return {
+        x: a.x + (b.x - a.x) * ratio,
+        y: a.y + (b.y - a.y) * ratio
+      };
+    }
   }
 
-  .drawing-section,
-  .graph-section {
-    padding: 12px;
-    border-radius: 9px;
+  return pts[pts.length - 1];
+}
+
+// =====================================
+// 連続モードで時刻に対応する画を探す
+// =====================================
+
+function findStrokeAtGlobalT(t) {
+  for (let i = strokes.length - 1; i >= 0; i--) {
+    const start = strokeOffset(i);
+    const end = start + strokeDuration(strokes[i]);
+
+    if (t >= start && t <= end) {
+      return i;
+    }
   }
 
-  #canvasContainer {
-    height: 75vw;
-    min-height: 280px;
-    max-height: 430px;
+  return Math.max(0, strokes.length - 1);
+}
+
+// =====================================
+// スライダーの範囲
+// =====================================
+
+function updateSliderRange(keepCurrent = false) {
+  if (!strokes.length) {
+    timeSlider.min = 0;
+    timeSlider.max = 0;
+    timeSlider.value = 0;
+    timeSlider.disabled = true;
+
+    return;
   }
 
-  .controls {
-    gap: 8px;
+  timeSlider.disabled = false;
+
+  let maxT;
+
+  if (parametricMode.value === "continuous") {
+    maxT = strokes.reduce(
+      (sum, stroke) => sum + strokeDuration(stroke),
+      0
+    );
+  } else {
+    maxT = strokeDuration(strokes[selectedStrokeIndex]);
   }
 
-  .controls button {
-    flex: 1;
-    padding: 11px 5px;
+  const oldValue = keepCurrent
+    ? Number(timeSlider.value)
+    : maxT;
+
+  timeSlider.min = 0;
+  timeSlider.max = Math.max(maxT, 0.01);
+  timeSlider.step = Math.max(maxT / 1000, 0.001);
+
+  timeSlider.value = Math.min(
+    oldValue,
+    Number(timeSlider.max)
+  );
+}
+
+// =====================================
+// 現在選択されている点を取得
+// =====================================
+
+function getCurrentSelection() {
+  if (!strokes.length) return null;
+
+  let index;
+  let tLocal;
+  let tGraph;
+
+  if (parametricMode.value === "continuous") {
+    tGraph = Number(timeSlider.value);
+
+    index = findStrokeAtGlobalT(tGraph);
+
+    tLocal = Math.max(
+      0,
+      tGraph - strokeOffset(index)
+    );
+  } else {
+    index = Math.min(
+      selectedStrokeIndex,
+      strokes.length - 1
+    );
+
+    tLocal = Number(timeSlider.value);
+    tGraph = tLocal;
   }
 
-  .settings-top {
-    grid-template-columns: minmax(0, 1fr);
+  const point = interpolateStroke(
+    strokes[index],
+    tLocal
+  );
+
+  return point
+    ? { index, point, tGraph, tLocal }
+    : null;
+}
+
+// =====================================
+// 時刻表示の更新
+// =====================================
+
+function updateSelectedTimeLabel() {
+  if (!strokes.length) {
+    timeValue.textContent = "0.00";
+
+    timeHelp.textContent =
+      "描画すると、時刻を選択できるようになります。";
+
+    return;
   }
 
-  .graph-grid {
-    grid-template-columns: minmax(0, 1fr);
+  const selection = getCurrentSelection();
+  const value = Number(timeSlider.value);
+
+  timeValue.textContent = value.toFixed(2);
+
+  if (parametricMode.value === "continuous") {
+    timeHelp.textContent =
+      "時間軸は画ごとに連続しています。スライダーで全体の位置を選択できます。";
+  } else {
+    timeHelp.textContent =
+      `現在は${selectedStrokeIndex + 1}画目の時間を選択しています。`;
   }
 
-  .chart-container {
-    height: 210px;
-  }
-
-  .combined-chart {
-    height: 250px;
-  }
-
-  .graph-card {
-    margin-bottom: 12px;
-  }
-
-  .settings {
-    padding: 12px;
+  if (selection) {
+    selectedStrokeIndex = selection.index;
   }
 }
 
-@media (max-width: 360px) {
-  header h1 {
-    font-size: 18px;
+// =====================================
+// グラフの更新
+// =====================================
+
+function updateGraphs(followLatest = false) {
+  refreshStrokeSelector();
+
+  updateSliderRange(!followLatest);
+
+  const xSets = [];
+  const ySets = [];
+  const combinedSets = [];
+
+  strokes.forEach((stroke, index) => {
+    const color = colorForStroke(index);
+
+    const xData = stroke.points.map(point => ({
+      x: graphT(point, index),
+      y: point.x
+    }));
+
+    const yData = stroke.points.map(point => ({
+      x: graphT(point, index),
+      y: point.y
+    }));
+
+    xSets.push(
+      lineDataset(`${index + 1}画目`, xData, color)
+    );
+
+    ySets.push(
+      lineDataset(`${index + 1}画目`, yData, color)
+    );
+
+    combinedSets.push(
+      lineDataset(
+        `${index + 1}画目 x(t)`,
+        xData,
+        color,
+        false
+      )
+    );
+
+    combinedSets.push(
+      lineDataset(
+        `${index + 1}画目 y(t)`,
+        yData,
+        color,
+        true
+      )
+    );
+  });
+
+  const selection = getCurrentSelection();
+
+  selectedPoint = selection
+    ? selection.point
+    : null;
+
+  if (selection) {
+    const tGraph = Number(timeSlider.value);
+
+    const markerX = {
+      x: tGraph,
+      y: selection.point.x
+    };
+
+    const markerY = {
+      x: tGraph,
+      y: selection.point.y
+    };
+
+    xSets.push(markerDataset(markerX));
+    ySets.push(markerDataset(markerY));
+
+    combinedSets.push(markerDataset(markerX));
+    combinedSets.push(markerDataset(markerY));
+  } else {
+    xSets.push(markerDataset(null));
+    ySets.push(markerDataset(null));
+
+    combinedSets.push(markerDataset(null));
   }
 
-  #canvasContainer {
-    min-height: 250px;
-  }
+  xChart.data.datasets = xSets;
+  yChart.data.datasets = ySets;
+  combinedChart.data.datasets = combinedSets;
 
-  .section-title h2 {
-    font-size: 16px;
-  }
+  xChart.update("none");
+  yChart.update("none");
+  combinedChart.update("none");
+
+  updateSelectedTimeLabel();
+  redraw();
 }
+
+// =====================================
+// スライダー操作時の更新
+// =====================================
+
+function updateSelectionOnly() {
+  const selection = getCurrentSelection();
+
+  selectedPoint = selection
+    ? selection.point
+    : null;
+
+  const t = selection
+    ? selection.tGraph
+    : 0;
+
+  xChart.data.datasets =
+    xChart.data.datasets.filter(
+      ds => ds.label !== "選択中の点"
+    );
+
+  yChart.data.datasets =
+    yChart.data.datasets.filter(
+      ds => ds.label !== "選択中の点"
+    );
+
+  combinedChart.data.datasets =
+    combinedChart.data.datasets.filter(
+      ds => ds.label !== "選択中の点"
+    );
+
+  if (selection) {
+    xChart.data.datasets.push(
+      markerDataset({
+        x: t,
+        y: selection.point.x
+      })
+    );
+
+    yChart.data.datasets.push(
+      markerDataset({
+        x: t,
+        y: selection.point.y
+      })
+    );
+
+    combinedChart.data.datasets.push(
+      markerDataset({
+        x: t,
+        y: selection.point.x
+      })
+    );
+
+    combinedChart.data.datasets.push(
+      markerDataset({
+        x: t,
+        y: selection.point.y
+      })
+    );
+  }
+
+  xChart.update("none");
+  yChart.update("none");
+  combinedChart.update("none");
+
+  updateSelectedTimeLabel();
+  redraw();
+}
+
+timeSlider.addEventListener(
+  "input",
+  updateSelectionOnly
+);
+
+// =====================================
+// 画の選択
+// =====================================
+
+strokeSelect.addEventListener("change", () => {
+  selectedStrokeIndex = Number(strokeSelect.value);
+
+  updateSliderRange(false);
+  updateGraphs(true);
+});
+
+// =====================================
+// 時間方式の変更
+// =====================================
+
+timeMode.addEventListener("change", () => {
+  updateGraphs(true);
+});
+
+// =====================================
+// 複数の画の表示方法の変更
+// =====================================
+
+parametricMode.addEventListener("change", () => {
+  selectedStrokeIndex = Math.max(
+    0,
+    strokes.length - 1
+  );
+
+  refreshStrokeSelector();
+  updateGraphs(true);
+});
+
+// =====================================
+// x(t)・y(t)の表示方法の変更
+// =====================================
+
+coordinateMode.addEventListener("change", () => {
+  const combined =
+    coordinateMode.value === "combined";
+
+  separateGraphs.hidden = combined;
+  combinedGraph.hidden = !combined;
+
+  // Chart.jsの表示サイズを再計算する。
+  requestAnimationFrame(() => {
+    if (combined) {
+      combinedChart.resize();
+    } else {
+      xChart.resize();
+      yChart.resize();
+    }
+  });
+});
+
+// =====================================
+// 全消去
+// =====================================
+
+clearButton.addEventListener("click", () => {
+  isDrawing = false;
+  currentStroke = null;
+
+  strokes = [];
+
+  selectedStrokeIndex = 0;
+  selectedPoint = null;
+
+  drawingStatus.textContent = "待機中";
+
+  refreshStrokeSelector();
+  updateGraphs(false);
+
+  timeSlider.value = 0;
+
+  redraw();
+});
+
+// =====================================
+// ウィンドウサイズ変更
+// =====================================
+
+const resizeObserver = new ResizeObserver(() => {
+  resizeCanvas();
+});
+
+resizeObserver.observe(container);
+
+resizeCanvas();
+updateGraphs(false);
