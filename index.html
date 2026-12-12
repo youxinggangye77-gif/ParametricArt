@@ -1,0 +1,83 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parametric Art Tool</title>
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<header>
+    <h1>Parametric Art Tool</h1>
+    <p>描画した軌跡を媒介変数として解析するツール</p>
+</header>
+
+<main>
+    <section class="drawing-section">
+        <div class="section-title">
+            <h2>Drawing Area</h2>
+            <span id="drawingStatus">待機中</span>
+        </div>
+
+        <div id="canvasContainer">
+            <canvas id="drawingCanvas"></canvas>
+        </div>
+
+        <div class="controls">
+            <button id="clearButton">全消去</button>
+            <button id="finishButton">描画終了</button>
+        </div>
+    </section>
+
+    <section class="graph-section">
+        <div class="section-title">
+            <h2>Parametric Graphs</h2>
+        </div>
+
+        <div class="graph-card">
+            <h3>x(t)</h3>
+            <div class="chart-container">
+                <canvas id="xChart"></canvas>
+            </div>
+        </div>
+
+        <div class="graph-card">
+            <h3>y(t)</h3>
+            <div class="chart-container">
+                <canvas id="yChart"></canvas>
+            </div>
+        </div>
+
+        <div class="settings">
+            <label for="timeMode">時間の定義</label>
+            <select id="timeMode">
+                <option value="real">実時間</option>
+                <option value="distance">描画距離比例</option>
+            </select>
+
+            <div class="time-control">
+                <label for="timeSlider">
+                    表示時刻：
+                    <span id="timeValue">0.00</span>
+                </label>
+                <input
+                    type="range"
+                    id="timeSlider"
+                    min="0"
+                    max="0"
+                    step="0.01"
+                    value="0"
+                >
+            </div>
+        </div>
+    </section>
+</main>
+
+<script src="script.js"></script>
+</body>
+</html>
