@@ -1,83 +1,97 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Parametric Art Tool</title>
-    <link rel="stylesheet" href="style.css">
-
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Parametric Art Tool</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
-
-<header>
+  <header>
     <h1>Parametric Art Tool</h1>
     <p>描画した軌跡を媒介変数として解析するツール</p>
-</header>
+  </header>
 
-<main>
+  <main>
     <section class="drawing-section">
-        <div class="section-title">
-            <h2>Drawing Area</h2>
-            <span id="drawingStatus">待機中</span>
-        </div>
-
-        <div id="canvasContainer">
-            <canvas id="drawingCanvas"></canvas>
-        </div>
-
-        <div class="controls">
-            <button id="clearButton">全消去</button>
-            <button id="finishButton">描画終了</button>
-        </div>
+      <div class="section-title">
+        <h2>Drawing Area</h2>
+        <span id="drawingStatus">待機中</span>
+      </div>
+      <div id="canvasContainer">
+        <canvas id="drawingCanvas"></canvas>
+      </div>
+      <div class="stroke-info" id="strokeInfo">描画した画：0画</div>
+      <div class="controls">
+        <button id="clearButton" class="secondary-button">全消去</button>
+        <button id="finishButton">この画を終了</button>
+      </div>
+      <p class="help-text">描画を終えると、次の画をそのまま描き始められます。</p>
     </section>
 
     <section class="graph-section">
-        <div class="section-title">
-            <h2>Parametric Graphs</h2>
-        </div>
+      <div class="section-title">
+        <h2>Parametric Graphics</h2>
+      </div>
 
-        <div class="graph-card">
+      <div class="settings settings-top">
+        <div class="setting-field">
+          <label for="timeMode">時間の定義</label>
+          <select id="timeMode">
+            <option value="real">実時間</option>
+            <option value="distance">描画距離比例</option>
+          </select>
+        </div>
+        <div class="setting-field">
+          <label for="parametricMode">複数の画の表示方法</label>
+          <select id="parametricMode">
+            <option value="continuous">1画目の続きとして描く</option>
+            <option value="overlay">1画目と重ねて描く</option>
+          </select>
+        </div>
+        <div class="setting-field">
+          <label for="coordinateMode">x(t)・y(t)の表示方法</label>
+          <select id="coordinateMode">
+            <option value="separate">別々に表示</option>
+            <option value="combined">同じグラフに重ねる</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="graph-card" id="separateGraphs">
+        <div class="graph-grid">
+          <div class="graph-panel">
             <h3>x(t)</h3>
-            <div class="chart-container">
-                <canvas id="xChart"></canvas>
-            </div>
-        </div>
-
-        <div class="graph-card">
+            <div class="chart-container"><canvas id="xChart"></canvas></div>
+          </div>
+          <div class="graph-panel">
             <h3>y(t)</h3>
-            <div class="chart-container">
-                <canvas id="yChart"></canvas>
-            </div>
+            <div class="chart-container"><canvas id="yChart"></canvas></div>
+          </div>
         </div>
+      </div>
 
-        <div class="settings">
-            <label for="timeMode">時間の定義</label>
-            <select id="timeMode">
-                <option value="real">実時間</option>
-                <option value="distance">描画距離比例</option>
-            </select>
+      <div class="graph-card" id="combinedGraph" hidden>
+        <h3>x(t)・y(t) 重ね合わせ</h3>
+        <div class="chart-container combined-chart"><canvas id="combinedChart"></canvas></div>
+        <p class="help-text">実線はx(t)、破線はy(t)を表します。同じ画は同じ色で表示されます。</p>
+      </div>
 
-            <div class="time-control">
-                <label for="timeSlider">
-                    表示時刻：
-                    <span id="timeValue">0.00</span>
-                </label>
-                <input
-                    type="range"
-                    id="timeSlider"
-                    min="0"
-                    max="0"
-                    step="0.01"
-                    value="0"
-                >
-            </div>
+      <div class="settings time-control">
+        <div class="setting-field">
+          <label for="strokeSelect">選択する画</label>
+          <select id="strokeSelect" disabled>
+            <option value="0">まだ画がありません</option>
+          </select>
         </div>
+        <label for="timeSlider">表示時刻：<span id="timeValue">0.00</span></label>
+        <input type="range" id="timeSlider" min="0" max="0" step="0.01" value="0" disabled>
+        <p class="help-text" id="timeHelp">描画すると、時刻を選択できるようになります。</p>
+      </div>
     </section>
-</main>
+  </main>
 
-<script src="script.js"></script>
+  <script src="script.js"></script>
 </body>
 </html>
