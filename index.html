@@ -19,13 +19,17 @@
         <h2>Drawing Area</h2>
         <span id="drawingStatus">待機中</span>
       </div>
+
       <div id="canvasContainer">
         <canvas id="drawingCanvas"></canvas>
       </div>
+
       <div class="stroke-info" id="strokeInfo">描画した画：0画</div>
+
       <div class="controls">
         <button id="clearButton" class="secondary-button">全消去</button>
       </div>
+
       <p class="help-text">描画を終えると、次の画をそのまま描き始められます。</p>
     </section>
 
@@ -42,6 +46,7 @@
             <option value="distance">描画距離比例</option>
           </select>
         </div>
+
         <div class="setting-field">
           <label for="parametricMode">複数の画の表示方法</label>
           <select id="parametricMode">
@@ -49,6 +54,7 @@
             <option value="overlay">1画目と重ねて描く</option>
           </select>
         </div>
+
         <div class="setting-field">
           <label for="coordinateMode">x(t)・y(t)の表示方法</label>
           <select id="coordinateMode">
@@ -58,23 +64,45 @@
         </div>
       </div>
 
+      <div class="settings stroke-filter-settings">
+        <div class="stroke-filter-heading">
+          <strong>グラフに表示する画</strong>
+          <span class="help-text">チェックを外すと、その画のグラフが非表示になります。</span>
+        </div>
+
+        <div id="strokeFilters" class="stroke-filters">
+          <span class="help-text">描画すると、画ごとのチェックボックスが表示されます。</span>
+        </div>
+      </div>
+
       <div class="graph-card" id="separateGraphs">
         <div class="graph-grid">
           <div class="graph-panel">
             <h3>x(t)</h3>
-            <div class="chart-container"><canvas id="xChart"></canvas></div>
+            <div class="chart-container">
+              <canvas id="xChart"></canvas>
+            </div>
           </div>
+
           <div class="graph-panel">
             <h3>y(t)</h3>
-            <div class="chart-container"><canvas id="yChart"></canvas></div>
+            <div class="chart-container">
+              <canvas id="yChart"></canvas>
+            </div>
           </div>
         </div>
       </div>
 
       <div class="graph-card" id="combinedGraph" hidden>
         <h3>x(t)・y(t) 重ね合わせ</h3>
-        <div class="chart-container combined-chart"><canvas id="combinedChart"></canvas></div>
-        <p class="help-text">実線はx(t)、破線はy(t)を表します。同じ画は同じ色で表示されます。</p>
+
+        <div class="chart-container combined-chart">
+          <canvas id="combinedChart"></canvas>
+        </div>
+
+        <p class="help-text">
+          実線はx(t)、破線はy(t)を表します。同じ画は同じ色で表示されます。
+        </p>
       </div>
 
       <div class="settings time-control">
@@ -84,9 +112,24 @@
             <option value="0">まだ画がありません</option>
           </select>
         </div>
-        <label for="timeSlider">表示時刻：<span id="timeValue">0.00</span></label>
-        <input type="range" id="timeSlider" min="0" max="0" step="0.01" value="0" disabled>
-        <p class="help-text" id="timeHelp">描画すると、時刻を選択できるようになります。</p>
+
+        <label for="timeSlider">
+          表示時刻：<span id="timeValue">0.00</span>
+        </label>
+
+        <input
+          type="range"
+          id="timeSlider"
+          min="0"
+          max="0"
+          step="0.01"
+          value="0"
+          disabled
+        >
+
+        <p class="help-text" id="timeHelp">
+          描画すると、時刻を選択できるようになります。
+        </p>
       </div>
     </section>
   </main>
