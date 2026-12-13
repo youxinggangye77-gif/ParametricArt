@@ -322,8 +322,7 @@ function finishDrawing() {
   drawingStatus.textContent =
     `${strokes.length}画を描画済み`;
 
-  finishButton.textContent = "この画を終了";
-
+  
   refreshStrokeSelector();
   updateGraphs(false);
 }
@@ -333,7 +332,6 @@ canvas.addEventListener("pointermove", continueStroke);
 canvas.addEventListener("pointerup", finishDrawing);
 canvas.addEventListener("pointercancel", finishDrawing);
 
-finishButton.addEventListener("click", finishDrawing);
 
 // =====================================
 // 画の選択メニュー
