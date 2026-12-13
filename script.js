@@ -7,6 +7,7 @@ const timeMode = document.getElementById("timeMode");
 const parametricMode = document.getElementById("parametricMode");
 const coordinateMode = document.getElementById("coordinateMode");
 const strokeSelect = document.getElementById("strokeSelect");
+const strokeFilters = document.getElementById("strokeFilters");
 const timeSlider = document.getElementById("timeSlider");
 const timeValue = document.getElementById("timeValue");
 const timeHelp = document.getElementById("timeHelp");
@@ -272,7 +273,8 @@ function beginStroke(event) {
 
   currentStroke = {
     points: [],
-    startTime: performance.now()
+    startTime: performance.now(),
+    visible: true
   };
 
   strokes.push(currentStroke);
@@ -322,7 +324,6 @@ function finishDrawing() {
   drawingStatus.textContent =
     `${strokes.length}画を描画済み`;
 
-  
   refreshStrokeSelector();
   updateGraphs(false);
 }
@@ -332,12 +333,68 @@ canvas.addEventListener("pointermove", continueStroke);
 canvas.addEventListener("pointerup", finishDrawing);
 canvas.addEventListener("pointercancel", finishDrawing);
 
+// =====================================
+// 画の選択メニューとチェックボックス
+// =====================================
 
-// =====================================
-// 画の選択メニュー
-// =====================================
+function refreshStrokeFilters() {
+  // 画の数が変わったときだけチェックボックスを作り直す。
+  if (strokeFilters.dataset.strokeCount !== String(strokes.length)) {
+    strokeFilters.innerHTML = "";
+    strokeFilters.dataset.strokeCount = String(strokes.length);
+
+    if (strokes.length === 0) {
+      const message = document.createElement("span");
+      message.className = "help-text";
+      message.textContent =
+        "描画すると、画ごとのチェックボックスが表示されます。";
+      strokeFilters.appendChild(message);
+      return;
+    }
+
+    strokes.forEach((stroke, index) => {
+      const label = document.createElement("label");
+      label.className = "stroke-filter-item";
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = stroke.visible !== false;
+      checkbox.setAttribute(
+        "aria-label",
+        `${index + 1}画目をグラフに表示`
+      );
+
+      checkbox.addEventListener("change", () => {
+        stroke.visible = checkbox.checked;
+        updateGraphs(true);
+      });
+
+      const color = document.createElement("span");
+      color.className = "stroke-filter-color";
+      color.style.backgroundColor = colorForStroke(index);
+
+      const text = document.createElement("span");
+      text.textContent = `${index + 1}画目`;
+
+      label.append(checkbox, color, text);
+      strokeFilters.appendChild(label);
+    });
+  } else {
+    // 画の数が同じ場合は、チェック状態だけを同期する。
+    strokes.forEach((stroke, index) => {
+      const checkbox =
+        strokeFilters.children[index]?.querySelector("input");
+
+      if (checkbox) {
+        checkbox.checked = stroke.visible !== false;
+      }
+    });
+  }
+}
 
 function refreshStrokeSelector() {
+  refreshStrokeFilters();
+
   const previous = selectedStrokeIndex;
 
   strokeSelect.innerHTML = "";
@@ -691,6 +748,9 @@ function updateGraphs(followLatest = false) {
   const combinedSets = [];
 
   strokes.forEach((stroke, index) => {
+    // チェックが外れている画はグラフに追加しない。
+    if (stroke.visible === false) return;
+
     const color = colorForStroke(index);
 
     const xData = stroke.points.map(point => ({
@@ -736,7 +796,7 @@ function updateGraphs(followLatest = false) {
     ? selection.point
     : null;
 
-  if (selection) {
+  if (selection && strokes[selection.index].visible !== false) {
     const tGraph = Number(timeSlider.value);
 
     const markerX = {
@@ -778,10 +838,15 @@ function updateGraphs(followLatest = false) {
 // =====================================
 
 function updateSelectionOnly() {
-  const selection = getCurrentSelection();
+  const rawSelection = getCurrentSelection();
 
-  selectedPoint = selection
-    ? selection.point
+  const selection =
+    rawSelection && strokes[rawSelection.index].visible !== false
+      ? rawSelection
+      : null;
+
+  selectedPoint = rawSelection
+    ? rawSelection.point
     : null;
 
   const t = selection
