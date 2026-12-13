@@ -3,7 +3,6 @@ const ctx = canvas.getContext("2d");
 const container = document.getElementById("canvasContainer");
 
 const clearButton = document.getElementById("clearButton");
-const finishButton = document.getElementById("finishButton");
 const timeMode = document.getElementById("timeMode");
 const parametricMode = document.getElementById("parametricMode");
 const coordinateMode = document.getElementById("coordinateMode");
